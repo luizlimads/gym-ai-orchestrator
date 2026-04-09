@@ -1,0 +1,31 @@
+# --- Segurança e Credenciais ---
+.env
+
+# --- Docker e Banco de Dados ---
+postgres_data/
+n8n_data/
+
+# --- Python ---
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+
+# --- IDEs e Editores ---.vscode/
+.idea/
+*.swp
+*.swo
+
+# --- Sistema Operacional ---
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# --- Logs ---
+*.log
