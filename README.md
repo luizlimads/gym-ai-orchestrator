@@ -19,9 +19,13 @@ Este repositório contém uma solução de nível empresarial para atendimento a
 * **Cache**: Redis
 * **Linguagem**: Python 3.11+
 
-## 🏗️ Arquitetura de Dados
+## 🏗️ Orquestração n8n
 
-O sistema utiliza vetores de alta densidade para representar o conhecimento. Diferente de modelos legados de 768 dimensões, a configuração atual utiliza o estado da arte do Google para garantir que nuances contratuais e de preços sejam compreendidas com exatidão pelo agente.
+O sistema utiliza um workflow avançado no n8n que atua como a "ponte" entre o utilizador e o conhecimento técnico:
+
+1. **AI Agent**: Nó central que utiliza ferramentas (Tools) para decidir quando deve consultar a base de dados vetorial
+2. **Postgres Vector Store**: Realiza a busca semântica na coluna `embedding`, filtrando dinamicamente pelo `company_id`
+3. **Redis Memory**: Garante que o agente mantenha o fio da conversa, essencial para uma experiência de utilizador natural
 
 ## 🚀 Como Iniciar
 
@@ -42,11 +46,22 @@ POSTGRES_DB=gym_automation
 N8N_HOST=localhost
 GOOGLE_API_KEY=sua_chave_do_gemini_aqui
 
-# Porta interna para o n8n se comunicar com o DB
-DB_POSTGRESDB_PORT=5432
+# Conexão Externa (Para DBeaver ou Scripts Python)
+DB_POSTGRESDB_PORT=5440
 ```
 
-### 3. Ingestão de Dados (Multi-tenant)
+### 3. Inicialização da Infraestrutura (Docker)
+
+Inicie a stack de serviços (PostgreSQL, Redis e n8n) em modo background:
+
+```
+docker-compose up -d
+```
+
+### 4. Inicialização do Banco de Dados
+Conecte-se ao banco de dados via DBeaver (localhost:5440) e execute o script localizado em `sql/schema.sql`. Este script habilita a extensão de vetores e cria as tabelas necessárias com suporte a 3072 dimensões (padrão do Gemini).
+
+### 5. Ingestão de Dados (Multi-tenant)
 O projeto identifica o cliente automaticamente pelo nome do arquivo fonte em `scripts/`.
 Para ingerir os dados de uma nova unidade:
 
@@ -55,17 +70,22 @@ Para ingerir os dados de uma nova unidade:
 3. Execute: `python scripts/ingest_faq.py`
 
 
-### 4. Inicialização do Banco de Dados
-Conecte-se ao banco de dados via DBeaver (localhost:5440) e execute o script localizado em `sql/schema.sql`. Este script habilita a extensão de vetores e cria as tabelas necessárias com suporte a 3072 dimensões (padrão do Gemini).
+### 5. Importação do Workflow no n8n
+
+1. Entre na n8n através da rota `http://localhost:5678`
+2. Importe o ficheiro JSON localizado na pasta `/workflows`
+3. Configure as credenciais:
+      * Postgres: Host: db, Porta: 5432 (Rede interna Docker)
+      * Google Gemini: Utilize a sua API Key
 
 ## 📁 Estrutura do Projeto
 ```
-├── n8n_data/               # Persistência de dados do n8n
-├── postgres_data/          # Persistência do banco de dados (PostgreSQL)
-├── prompts/                # Engenharia de prompt para o agente
-├── scripts/                # Scripts Python para ingestão de FAQ
-├── sql/                    # Scripts de definição de schema e tabelas
-└── docker-compose.yml      # Definição da stack de serviços Docker
+├── n8n_data/               # Persistência de dados e configurações do n8n
+├── postgres_data/          # Persistência do banco de dados PostgreSQL
+├── scripts/                # Automação de ingestão com extração de metadata
+├── sql/                    # Definição do schema pgvector (3072 dimensões)
+├── workflows/              # Exportação dos fluxos n8n em formato JSON
+└── docker-compose.yml      # Orquestração da stack completa em Docker
 ```
 
 Este projeto foi desenvolvido como parte de um portfólio focado em Engenharia de Dados e Inteligência Artificial Aplicada.
