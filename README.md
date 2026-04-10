@@ -1,40 +1,36 @@
 # 🏋️ GymAI Orchestrator
-### Atendimento Inteligente para Academias com RAG, n8n e Google Gemini
+### Atendimento Inteligente Multi-tenant com RAG e Google Gemini
 
-Este repositório contém a solução completa para um sistema de atendimento automatizado voltado a academias. O projeto utiliza **IA Generativa** com a técnica de **RAG (Retrieval-Augmented Generation)** para fornecer respostas precisas baseadas em uma base de conhecimento (FAQ), garantindo que o bot forneça informações reais sobre planos, horários e regras da unidade.
+Este repositório contém uma solução de nível empresarial para atendimento automatizado em academias. O projeto utiliza **IA Generativa** com a técnica de **RAG (Retrieval-Augmented Generation)** e uma arquitetura **Multi-tenant**, permitindo que uma única infraestrutura gerencie o atendimento de múltiplas unidades ou marcas de forma isolada e segura.
 
 
 
 ## 🎯 Funcionalidades
-* **Agente de IA Contextual**: Responde dúvidas sobre planos, equipamentos e localização usando dados técnicos da academia.
-* **Memória de Curto Prazo**: Mantém o contexto da conversa (ex: saber de qual plano o usuário está falando) utilizando **Redis**.
-* **Busca Semântica (RAG)**: Consulta informações em um banco de dados vetorial (**pgvector**) para embasar as respostas.
-* **Follow-up Automático**: Fluxo de agendamento para envio de mensagens de engajamento 24 horas após o último contato.
-* **Infraestrutura Replicável**: Todo o ambiente é orquestrado via **Docker**, facilitando o deploy e a escalabilidade.
+* **Arquitetura Multi-tenant**: Isolamento lógico de dados por unidade (`company_id`), permitindo escalar para múltiplos clientes.
+* **Agente de IA Contextual**: Respostas precisas baseadas em fontes da verdade específicas de cada academia.
+* **Busca Semântica de Alta Densidade**: Uso de vetores de **3072 dimensões** para máxima precisão na recuperação de informações.
+* **Memória e Contexto**: Gestão de histórico de conversas utilizando **Redis**.
+* **Infraestrutura Moderna**: Orquestração via **Docker** e integração com o novo SDK `google-genai`.
 
 ## 🛠️ Tecnologias
-* **Orquestração de Workflows**: [n8n](https://n8n.io/)
-* **LLM & Embeddings**: [Google Gemini API](https://aistudio.google.com/)
-* **Banco de Dados**: PostgreSQL 16 + `pgvector`
-* **Cache e Gestão de Contexto**: Redis
-* **Containerização**: Docker & Docker Compose
+* **Orquestração**: [n8n](https://n8n.io/)
+* **LLM & Embeddings**: [Google Gemini API](https://aistudio.google.com/) (Modelo `gemini-embedding-001`)
+* **Banco de Dados**: PostgreSQL 16 + `pgvector` (Vetores de 3072D)
+* **Cache**: Redis
+* **Linguagem**: Python 3.11+
 
-## 🏗️ Arquitetura do Sistema
+## 🏗️ Arquitetura de Dados
 
-O projeto segue o fluxo: 
-1. O usuário envia uma mensagem.
-2. O n8n converte a dúvida em um vetor (embedding) via Gemini.
-3. O PostgreSQL busca o trecho do FAQ mais similar.
-4. O Gemini gera a resposta final baseada no contexto encontrado.
+O sistema utiliza vetores de alta densidade para representar o conhecimento. Diferente de modelos legados de 768 dimensões, a configuração atual utiliza o estado da arte do Google para garantir que nuances contratuais e de preços sejam compreendidas com exatidão pelo agente.
 
 ## 🚀 Como Iniciar
 
 ### 1. Pré-requisitos
-* Docker e Docker Compose instalados.
-* Google API Key (Obtenha gratuitamente no [Google AI Studio](https://aistudio.google.com/)).
+* Docker e Docker Compose.
+* Google API Key (v1 / v1beta).
 
 ### 2. Configuração do Ambiente
-Clone o repositório e crie um arquivo `.env` na raiz do projeto com as seguintes variáveis:
+Clone o repositório e configure o arquivo `.env`:
 
 ```
 # Banco de Dados
@@ -50,13 +46,17 @@ GOOGLE_API_KEY=sua_chave_do_gemini_aqui
 DB_POSTGRESDB_PORT=5432
 ```
 
-### 3. Subindo a Infraestrutura
-No terminal (PowerShell ou Bash), execute: `docker-compose up -d`
+### 3. Ingestão de Dados (Multi-tenant)
+O projeto identifica o cliente automaticamente pelo nome do arquivo fonte em `scripts/`.
+Para ingerir os dados de uma nova unidade:
 
-*Nota: Para evitar conflitos com instalações locais de PostgreSQL, este projeto mapeia o banco de dados para a porta externa 5440.*
+1. Adicione o FAQ em `scripts/nome-da-unidade.txt`
+2. Instale as dependências: `pip install -r requirements.txt`
+3. Execute: `python scripts/ingest_faq.py`
+
 
 ### 4. Inicialização do Banco de Dados
-Conecte-se ao banco de dados via DBeaver (localhost:5440) e execute o script localizado em `sql/schema.sql`. Este script habilita a extensão de vetores e cria as tabelas necessárias com suporte a 768 dimensões (padrão do Gemini).
+Conecte-se ao banco de dados via DBeaver (localhost:5440) e execute o script localizado em `sql/schema.sql`. Este script habilita a extensão de vetores e cria as tabelas necessárias com suporte a 3072 dimensões (padrão do Gemini).
 
 ## 📁 Estrutura do Projeto
 ```
